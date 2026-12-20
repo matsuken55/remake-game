@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>ならべてポン</title>
   <link rel="stylesheet" href="./src/styles.css"/>
+  <link rel="stylesheet" href="./src/sky.css">
 </head>
 <body>
   <section class="title-splash" aria-hidden="true">
@@ -16,13 +17,13 @@
   <main class="app">
     <section class="hero compact-hero">
       <p class="eyebrow">ならべて、そろえて、消していく。</p>
-      <h1>ならべてポン</h1>
+      <h1><img src="assets/logo.webp" alt="ならべてポン"></h1>
     </section>
 
     <section class="status top-status" aria-label="スコア情報">
-      <strong>Score: <span id="score">0点</span></strong>
-      <strong class="high-score">High: <span id="highScore">0点</span></strong>
-      <strong class="mode-badge">MODE: <span id="modeLabel">NORMAL</span></strong>
+      <strong>スコア <span id="score">0点</span></strong>
+      <strong class="high-score">ベスト <span id="highScore">0点</span></strong>
+      <strong class="mode-badge"><span id="modeLabel">NORMAL</span></strong>
       <p id="message"></p>
       <p id="bgmStatus" class="bgm-status" aria-live="polite"></p>
     </section>
@@ -35,7 +36,7 @@
       <div class="joker-panel">
         <h2>ジョーカー</h2>
         <section id="jokerWindow" class="jokers" aria-label="ジョーカーストック"></section>
-        <p class="joker-countdown">次のジョーカーまで：<span id="jokerCountdown">400点</span></p>
+        <p class="joker-countdown"><span id="jokerCountdown">400点</span></p>
       </div>
     </section>
 
@@ -60,7 +61,7 @@
 
     <section id="startScreen" class="overlay start-overlay" aria-hidden="false">
       <div class="game-over start-card">
-        <h2>モード選択</h2>
+        <img class="welcome" src="assets/logo.webp" alt="ならべてポン"><h2>モード選択</h2>
         <p>最初のジョーカーはNormalが120ポイント、Easyが80ポイントで補給され、以後は必要ポイントが上がります。</p>
         <div class="mode-select" role="radiogroup" aria-label="ゲームモード">
           <label><input type="radio" name="gameMode" value="normal" checked> Normal</label>
@@ -120,3 +121,4 @@
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
+

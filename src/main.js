@@ -110,9 +110,23 @@ function render() {
 function isOnBoard(id) { return state.pendingJoker?.die.id === id || state.board.flat().some(d => d?.id === id); }
 function startDrag(event, newDie = null) { if (state.animating || state.gameOver) return; event.preventDefault?.(); event.stopPropagation?.(); state.dragging?.ghost?.remove?.(); const original = event.currentTarget; const id = newDie?.id || original.dataset.id; const die = newDie || findDie(id); const fromPendingJoker = state.pendingJoker?.die.id === id; if (!die || (die.locked && !fromPendingJoker)) return; state.dragging = { id, die, fromJoker: Boolean(newDie), fromPendingJoker, ghost: dieElement(die), pointerId: event.pointerId, source: original }; state.dragging.ghost.classList.add('dragging'); document.body.appendChild(state.dragging.ghost); original.setPointerCapture?.(event.pointerId); moveGhost(event); window.addEventListener('pointermove', moveGhost, { passive: false }); window.addEventListener('pointerup', dropDie, { once: true }); window.addEventListener('pointercancel', cancelDrag, { once: true }); }
 function findDie(id) { return state.pendingJoker?.die.id === id ? state.pendingJoker.die : state.trayDice.find(d => d.id === id) || state.board.flat().find(d => d?.id === id); }
-function moveGhost(e) { if (!state.dragging) return; e.preventDefault?.(); e.stopPropagation?.(); state.dragging.ghost.style.left = `${e.clientX}px`; state.dragging.ghost.style.top = `${e.clientY}px`; state.dragging.ghost.style.transform = 'translate(-50%, -50%)'; }
+function moveGhost(e) { if (!state.dragging) return; e.preventDefault?.(); e.stopPropagation?.(); state.dragging.ghost.style.left = `${e.clientX}px`; state.dragging.ghost.style.top = `${e.clientY}px`; state.dragging.ghost.style.transform = 'translate(-50%, -50%)';
+  highlightTarget(nearestCell(e.clientX, e.clientY));
+}
+
+function highlightTarget(cell) {
+  const drag = state.dragging;
+  if (!drag || drag.targetCell === cell) return;
+  drag.targetCell?.classList.remove('drop-ready', 'drop-blocked');
+  drag.targetCell = cell;
+  if (!cell) return;
+  const occupied = state.board[cell.dataset.row][cell.dataset.col];
+  const allowed = !occupied || occupied.id === drag.id ||
+    (drag.die.joker && occupied.locked && !occupied.joker);
+  cell.classList.add(allowed ? 'drop-ready' : 'drop-blocked');
+}
 function nearestCell(x, y) { let best = null, dist = Infinity; document.querySelectorAll('.cell').forEach(cell => { const rect = cell.getBoundingClientRect(); const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2; const d = Math.hypot(cx - x, cy - y); if (d < dist) { dist = d; best = cell; } }); return dist < 95 ? best : null; }
-function cleanupDrag() { window.removeEventListener('pointermove', moveGhost); const drag = state.dragging; drag?.source?.releasePointerCapture?.(drag.pointerId); drag?.ghost?.remove?.(); }
+function cleanupDrag() { highlightTarget(null); window.removeEventListener('pointermove', moveGhost); const drag = state.dragging; drag?.source?.releasePointerCapture?.(drag.pointerId); drag?.ghost?.remove?.(); }
 function cancelDrag() { cleanupDrag(); state.dragging = null; render(); }
 function dropDie(e) { e.preventDefault?.(); e.stopPropagation?.(); cleanupDrag(); const drag = state.dragging; if (!drag) return; const cell = nearestCell(e.clientX, e.clientY); if (cell) { const r = Number(cell.dataset.row), c = Number(cell.dataset.col); const occupied = state.board[r][c]; const same = occupied?.id === drag.id; if (drag.die.joker && (drag.fromJoker || drag.fromPendingJoker)) { if (!occupied || (occupied.locked && !occupied.joker)) { state.pendingJoker = { die: drag.die, row: r, col: c }; if (drag.fromJoker) state.jokerStock--; state.message = '未固定サイコロは確定で固定されます。'; } } else if (!occupied || same || (drag.die.joker && occupied.locked && !occupied.joker)) { removeFromBoard(drag.id); state.board = placeDie(state.board, r, c, drag.die); state.message = '未固定サイコロは確定で固定されます。'; } } state.dragging = null; render(); }
 function removeFromBoard(id) { for (let r=0;r<BOARD_SIZE;r++) for (let c=0;c<BOARD_SIZE;c++) if (state.board[r][c]?.id === id && !state.board[r][c].locked) state.board[r][c] = state.board[r][c].underlyingDie ? { ...state.board[r][c].underlyingDie } : null; }

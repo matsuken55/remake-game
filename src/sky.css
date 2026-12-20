@@ -87,3 +87,39 @@ dialog::backdrop {background:#01225599}
 @keyframes bob {50% {translate:0 -3%}}
 @keyframes land {40% {transform:scale(1.05,.88)} 70% {transform:scale(.97,1.04)}}
 @keyframes pop {to {transform:scale(2) rotate(30deg);opacity:0}}
+
+/* Eye positions in each square sprite viewport. */
+.die.red    {--eye-y:34%;--eye-l:38%;--eye-r:64%;--lid:#ff2536}
+.die.blue   {--eye-y:31%;--eye-l:37%;--eye-r:65%;--lid:#09d6ec}
+.die.yellow {--eye-y:35%;--eye-l:38%;--eye-r:64%;--lid:#ffe303}
+.die.green  {--eye-y:42%;--eye-l:38%;--eye-r:63%;--lid:#a5f100}
+.die.joker  {--eye-y:48%;--eye-l:39%;--eye-r:62%;--lid:#ffe95c}
+.die::before,.die::after {
+  content:"";position:absolute;pointer-events:none;z-index:1;
+  top:var(--eye-y);left:var(--eye-l);transform:translate(-50%,-50%);
+  width:13%;height:13%;border-radius:50%;opacity:0;
+  background:linear-gradient(transparent 63%,var(--lid) 64%),radial-gradient(ellipse 42% 44% at 50% 66%,transparent 57%,#191125 62% 93%,transparent 100%) var(--lid);
+  box-shadow:0 0 3cqw 1cqw var(--lid);
+}
+.die::after {left:var(--eye-r)}
+.cell.flash .die::before,.cell.flash .die::after {opacity:1}
+.cell.drop-ready {background:#0f659e;box-shadow:inset 0 0 0 3px #8ffeff,inset 0 0 20px #12f5ff}
+.cell.drop-blocked {box-shadow:inset 0 0 0 3px #ff828a}
+@media(prefers-reduced-motion:no-preference) {
+  .tray-slot:nth-child(2n) {--blink:4.1s}
+  .tray-slot:nth-child(n+3) {--offset:-1.8s}
+  .tray .die::before,.tray .die::after {animation:wink var(--blink,3.2s) steps(1) var(--offset,0s) infinite}
+  .cell.flash .die {animation:cheer .5s ease-out}
+  .cell.burst .die {animation:dissolve .35s ease-in forwards}
+  .dragging {scale:1.08;transform-origin:0 0;opacity:1}
+}
+@keyframes wink {0%,96% {opacity:0} 96.1% {opacity:1} 100% {opacity:0}}
+@keyframes cheer {25% {transform:translateY(-10%) rotate(-6deg)} 60% {transform:rotate(5deg)}}
+@keyframes dissolve {30% {transform:scale(1.08)} 100% {transform:scale(.2);opacity:0}}
+@media(max-width:760px),(max-aspect-ratio:1/1) {
+ .app {width:min(94vw,max(294px,49dvh),560px);padding:6px 0 12px;gap:9px}
+ .joker-countdown,.action-hint,.top-status p {font-size:11px}
+ .tray-panel h2 {font-size:12px}
+ .hero img {max-height:12dvh}
+ .actions button {min-height:40px}
+}

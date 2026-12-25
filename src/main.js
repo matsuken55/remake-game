@@ -1,5 +1,5 @@
 import { BOARD_SIZE, CLEARING_HANDS, COLOR_CODES, COLOR_LABELS, DEFAULT_MODE, GAME_MODES, SCORING_HANDS, createInitialState, createJoker, evaluateBoard, hasEmptyCell, lockUnlockedDice, MAX_JOKERS, placeDie, rollBalancedDice, saveRanking, awardJokers } from './game.js';
-import { getDisplayedRankings, getLocalRankings, saveLocalRanking, submitRemoteRanking } from './rankings.js';
+import { getRemoteRankings, normalizeName, getLocalRankings, saveLocalRanking, submitRemoteRanking } from './rankings.js?v=pon110';
 
 const storage = {
   legacyHigh: 'remakeDice.highScore',
@@ -179,18 +179,141 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function addLog(text) { console.info(`[game] ${text}`); }
 function closeGameOverModal() { overEl.hidden = true; overEl.setAttribute?.('aria-hidden', 'true'); overEl.style.display = 'none'; }
 function openGameOverModal() { overEl.hidden = false; overEl.setAttribute?.('aria-hidden', 'false'); overEl.style.display = ''; }
-function setGameOverRankEligible(eligible) { playerNameEl.hidden = !eligible; rankSubmitEl.hidden = !eligible; gameOverMessageEl.textContent = eligible ? 'ランキング上位15位以内です。名前を登録できます。' : `ランキング圏外でした\nスコア：${formatPoints(state.score)}`; }
-async function endGame() { playSound('gameOver'); state.gameOver = true; state.rankRegistered = false; activeGameOverId = ++gameOverSequence; openGameOverModal(); setGameOverRankEligible(false); state.message = 'ゲームオーバー。ランキングを確認しています。'; render(); const rankings = await renderDisplayedRankings(state.mode, rankingEl); const eligible = isRankedIn(state.score, rankings); setGameOverRankEligible(eligible); state.message = eligible ? 'ゲームオーバー。ランキングに登録してください。' : 'ゲームオーバー。ランキング圏外でした。'; msgEl.textContent = state.message; }
-function fillRankingList(listEl, rankings = state.rankings) { listEl.innerHTML = ''; rankings.slice(0, 15).forEach((r,i) => { const li = document.createElement('li'); li.textContent = `${i+1}. ${r.name} ${formatPoints(r.score)}`; listEl.appendChild(li); }); }
-function renderRankings() { fillRankingList(rankingEl, state.rankings); fillRankingList(rankingViewListEl, loadRankings(rankingViewMode)); }
-async function renderDisplayedRankings(mode = rankingViewMode, listEl = rankingViewListEl) { const local = loadRankings(mode).slice(0, 15); fillRankingList(listEl, local); if (!document.head && !document.body) return local; const rankings = (await getDisplayedRankings(mode, local)).slice(0, 15); fillRankingList(listEl, rankings); return rankings; }
+const online = globalThis.location?.origin === 'https://matsuken55.github.io';
+let submission = null;
+let viewSequence = 0;
+
+function showRegistration(visible, message) {
+  playerNameEl.hidden = rankSubmitEl.hidden = !visible;
+  playerNameEl.disabled = rankSubmitEl.disabled = false;
+  rankSubmitEl.textContent = online ? '登録' : '端末に保存';
+  gameOverMessageEl.textContent = message;
+}
+
+async function endGame() {
+  playSound('gameOver');
+  state.gameOver = true;
+  state.rankRegistered = false;
+  const id = activeGameOverId = ++gameOverSequence;
+  submission = null;
+  openGameOverModal();
+  showRegistration(false, 'ランキングを確認しています。');
+  state.message = 'ゲームオーバー。';
+  render();
+  const rows = await renderDisplayedRankings(state.mode, rankingEl);
+  if (!rows || id !== activeGameOverId) return;
+  const eligible = isRankedIn(state.score, rows);
+  const notice = !online ? 'この端末にだけ保存できます。' :
+    '登録は任意です。ニックネームと得点があそびパークと共通で公開されます。本名や連絡先は書かないでください。';
+  showRegistration(eligible, formatPoints(state.score) + '　' + (eligible ? notice : '上位15位圏外でした。'));
+}
+
+function fillRankingList(listEl, rankings = state.rankings) {
+  listEl.innerHTML = '';
+  const addRow = text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    listEl.appendChild(li);
+  };
+  if (!rankings.length) addRow('まだ記録はありません。');
+  rankings.slice(0, 15).forEach((r, i) => addRow(`${i+1}. ${r.name} ${formatPoints(r.score)}`));
+}
+
+function renderRankings() {
+  if (!online) {
+    fillRankingList(rankingEl);
+    fillRankingList(rankingViewListEl, loadRankings(rankingViewMode));
+  }
+}
+
+async function renderDisplayedRankings(mode = rankingViewMode, listEl = rankingViewListEl) {
+  const view = listEl === rankingViewListEl;
+  const token = view ? ++viewSequence : activeGameOverId;
+  const label = GAME_MODES[mode].label;
+  const heading = listEl.previousElementSibling;
+  if (view) for (const key of ['Normal', 'Easy']) {
+    $('#ranking' + key).setAttribute('aria-pressed', String(mode === key.toLowerCase()));
+  }
+  const status = view ? rankingViewEl.querySelector?.('p') : heading;
+  if (status) status.textContent = label + '　読み込み中…';
+  listEl.innerHTML = '';
+  let rows, source, local = false;
+  try {
+    if (!online) throw new Error('offline');
+    rows = await getRemoteRankings(mode);
+    source = '共通ランキング';
+  } catch {
+    local = true;
+    rows = loadRankings(mode).slice(0, 15);
+    source = online ? '通信できないため端末内の記録を表示中' : '端末内ランキング';
+  }
+  if (token !== (view ? viewSequence : activeGameOverId)) return null;
+  if (status) status.textContent = label + '　' + source;
+  fillRankingList(listEl, rows);
+  // A failed read must not disqualify a score based on an unrelated local list.
+  return online && local ? [] : rows;
+}
 function renderScoreExamples() { const examples = { 'same-color-same-number': ['r1','r1','r1','r1'], 'same-color-straight': ['b1','b2','b3','b4'], 'rainbow-same-number': ['r2','b2','y2','g2'], 'rainbow-straight': ['r1','b2','y3','g4'], 'same-color': ['g1','g2','g3','g4'], 'same-number': ['r4','b4','y4','g4'], 'two-color-pairs': ['r1','r3','b2','b4'], 'two-number-pairs': ['r1','b1','y3','g3'], rainbow: ['r1','b3','y2','g4'], straight: ['r1','b2','y3','g4'] }; const descriptions = { 'same-color-same-number': '色と数字が4つ同じ', 'same-color-straight': '同じ色で数字が1,2,3,4', 'rainbow-same-number': '4色すべて違い、数字が4つ同じ', 'rainbow-straight': '4色すべて違い、数字が1,2,3,4', 'same-color': '色だけが4つ同じ', 'same-number': '数字だけが4つ同じ', 'two-color-pairs': '色が2色ずつ', 'two-number-pairs': '数字が2種類ずつ', rainbow: '4色すべて違う', straight: '数字が1,2,3,4' }; scoreExamplesEl.innerHTML = ''; const renderSection = (title, hands, resultText) => { const section = document.createElement('section'); section.className = 'score-section'; const heading = document.createElement('h3'); heading.textContent = title; section.appendChild(heading); hands.forEach(hand => { const row = document.createElement('div'); row.className = 'score-row'; const dice = document.createElement('div'); dice.className = 'mini-dice'; examples[hand.id].forEach(name => { const img = document.createElement('img'); img.src = `assets/${name[0]}.webp`; img.alt = name; const icon = document.createElement("div"); icon.className = "example"; icon.appendChild(img); icon.appendChild(numberLabel(name[1])); dice.appendChild(icon); }); const label = document.createElement('strong'); label.textContent = descriptions[hand.id] || hand.name; const meta = document.createElement('span'); meta.textContent = `${hand.points}点 / ${resultText}`; row.appendChild(dice); row.appendChild(label); row.appendChild(meta); section.appendChild(row); }); scoreExamplesEl.appendChild(section); }; renderSection('消える組み合わせ（役）', CLEARING_HANDS, '消える'); renderSection('消えない加点', SCORING_HANDS, '消えない'); }
-function startNewGame(mode = state.mode, showStart = false) { state.dragging?.ghost?.remove?.(); closeGameOverModal(); const next = createInitialState(mode); Object.assign(state, next, { rankings: loadRankings(next.mode), highScore: loadHighScore(next.mode), animating: false, dragging: null, pendingJoker: null, rankRegistered: false, started: !showStart }); activeGameOverId = null; playerNameEl.value = ''; startEl.hidden = !showStart; startEl.setAttribute?.('aria-hidden', showStart ? 'false' : 'true'); startEl.style.display = showStart ? '' : 'none'; render(); }
+function startNewGame(mode = state.mode, showStart = false) { state.dragging?.ghost?.remove?.(); closeGameOverModal(); const next = createInitialState(mode); Object.assign(state, next, { rankings: loadRankings(next.mode), highScore: loadHighScore(next.mode), animating: false, dragging: null, pendingJoker: null, rankRegistered: false, started: !showStart }); activeGameOverId = null; submission = null; playerNameEl.value = ''; startEl.hidden = !showStart; startEl.setAttribute?.('aria-hidden', showStart ? 'false' : 'true'); startEl.style.display = showStart ? '' : 'none'; render(); }
 function selectedStartMode() { return document.querySelector('input[name="gameMode"]:checked')?.value || DEFAULT_MODE; }
 function startSelectedGame() { unlockBgm(); preloadAudio(); sfx.unlocked = true; playSound('start'); startNewGame(selectedStartMode(), false); }
 const resetToNewGame = startNewGame;
 function restartGame(event) { event?.preventDefault?.(); event?.stopPropagation?.(); resetToNewGame(); }
-function registerRanking(event) { event.preventDefault(); if (playerNameEl.hidden || !state.gameOver || overEl.hidden || state.rankRegistered || activeGameOverId === null || registeredGameOverId === activeGameOverId) return; const mode = state.mode; const name = playerNameEl.value; const score = state.score; state.rankings = saveRanking(state.rankings, name, score); saveLocalRanking(localStorage, modeStorageKey('ranks', mode), state.rankings); state.rankRegistered = true; registeredGameOverId = activeGameOverId; resetToNewGame(); submitRemoteRanking(mode, name, score).catch(() => { state.message = 'オンラインランキング送信に失敗しました'; if (typeof document !== 'undefined') render(); }); }
+async function registerRanking(event) {
+  event.preventDefault();
+  const id = activeGameOverId;
+  if (playerNameEl.hidden || rankSubmitEl.disabled || !state.gameOver || overEl.hidden ||
+      state.rankRegistered || id === null || registeredGameOverId === id) return;
+  const { mode, score } = state;
+  let name;
+  try {
+    name = submission?.name ?? normalizeName(playerNameEl.value);
+  } catch {
+    gameOverMessageEl.textContent = '文字か数字で始まる12文字以内のニックネームを入力してください。';
+    playerNameEl.focus?.();
+    return;
+  }
+  let note = '';
+  if (online) {
+    if (!globalThis.crypto?.randomUUID) {
+      showRegistration(false, '対応するブラウザでのみ登録できます。');
+      return;
+    }
+    playerNameEl.value = name;
+    rankSubmitEl.disabled = playerNameEl.disabled = true;
+    gameOverMessageEl.textContent = '送信中…';
+    try {
+      submission ??= { name, requestId: crypto.randomUUID() };
+      const result = await submitRemoteRanking(mode, name, score, submission.requestId);
+      note = result.status === 'published' ? '共通ランキングに登録しました。' : '登録を受け付けました。掲載は管理者の確認待ちです。';
+    } catch (error) {
+      if (activeGameOverId !== id) return;
+      if (error.message === 'invalid_name') {
+        submission = null;
+        showRegistration(true, 'ニックネームを変更してください。');
+      } else if ([403, 404, 409, 422].includes(error.status)) {
+        showRegistration(false, error.message === 'duplicate' ? '同じ記録が届いています。' : '現在この記録を受け付けられません。');
+      } else {
+        rankSubmitEl.textContent = '再送';
+        rankSubmitEl.disabled = false;
+        gameOverMessageEl.textContent = error.status === 429 ? '少し待ってから再送してください。' :
+          error.message === 'read_only' ? '受付を一時停止中です。' : '登録結果を確認できません。同じ内容で再送できます。';
+      }
+      return;
+    }
+    if (activeGameOverId !== id) return;
+  }
+  try {
+    state.rankings = saveRanking(state.rankings, name, score);
+    saveLocalRanking(localStorage, modeStorageKey('ranks', mode), state.rankings);
+  } catch {
+    note += 'この端末には保存できませんでした。';
+  }
+  state.rankRegistered = true;
+  registeredGameOverId = id;
+  resetToNewGame();
+  if (note) msgEl.textContent = state.message = note;
+}
 $('#rankForm').addEventListener('submit', registerRanking);
 $('#restart').addEventListener('click', restartGame);
 gameOverRestartButton.addEventListener('click', restartGame);

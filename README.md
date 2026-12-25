@@ -50,19 +50,12 @@ PNG画像はこのPRには含めません。運用時はGitHubのmainブラン�
 
 「確定」で固定した後、消去が発生せず盤面に空きマスがなくなるとゲームオーバーです。名前とスコアは端末のlocalStorageにNormal / Easy別で上位15件まで保存されます。ハイスコアもlocalStorageに保存されます。
 
-オンラインランキングはGoogle Apps Script APIをJSONP方式で呼び出します。API URLはコード内で以下に設定しています。
+GitHub Pages 版は「あそびパーク」と同じ共通ランキングを使用します。Normal と Easy は各モード上位15件を表示します。移行時は両方とも空の状態で開始し、過去のオンライン記録や端末のデータは転送しません。
 
-```text
-https://script.google.com/macros/s/AKfycbxPW_cRfBrfc9t9MYXnit6e1M7oSp85bYvjEce-gGLmDOn2IHrHBbN9T28bzyCX-397GA/exec
-```
-
-- ランキング取得は `action=rankings&mode=normal|easy&callback=...` を送信します。
-- ランキング登録は `action=submit&mode=normal|easy&name=NAME&score=SCORE&callback=...` を送信します。
-- ゲームオーバー時に該当モードのランキング上位15位以内に入った場合だけ名前登録フォームを表示し、登録するとlocalStorageへ保存したうえでオンラインランキングへ送信します。
-- API送信に失敗してもゲームは止めず、「オンラインランキング送信に失敗しました」と表示します。
-- ランキング閲覧画面ではオンラインランキングの取得を試み、失敗時は端末内ランキングへフォールバックします。
-- Normal / EasyランキングはAPIにもlocalStorageにも分けて保存・表示します。
-- GitHubトークンや秘密情報はブラウザコードに入れません。Apps Script URL以外の秘密情報は不要です。
+- 取得と登録の送信先は `https://ranking.redaatore.net/v1/api.php` です。ゲームIDは `narabete-pon`、モードは `normal` と `easy`、ステージは `0` です。
+- ゲーム終了時の登録は任意です。ニックネーム、得点、ゲームとモード、ステージ、二重登録防止用のIDを送信します。通信結果が不明なときは同じ内容とIDで再送できます。
+- 取得に失敗した場合は端末内の記録と明記して表示します。開発用ローカルサーバーでは端末内だけで動作します。
+- 旧版の公開ランキングを更新する処理はありません。プレイヤーの端末内の自己ベストは維持します。
 
 ## 点数
 

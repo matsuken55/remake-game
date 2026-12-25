@@ -75,8 +75,8 @@
     <section id="gameOver" class="overlay" hidden aria-hidden="true" style="display:none">
       <form id="rankForm" class="game-over">
         <h2>ゲームオーバー</h2>
-        <p id="gameOverMessage">名前を登録して端末内ランキングとオンラインランキングに保存します。</p>
-        <input id="playerName" maxlength="12" placeholder="NAME"/>
+        <p id="gameOverMessage" role="status">共通ランキングへの登録は任意です。</p>
+        <input id="playerName" maxlength="12" placeholder="ニックネーム" aria-label="ニックネーム" autocomplete="off"/>
         <button id="rankSubmit" type="submit">登録</button>
         <button type="button" id="gameOverRestart">リスタート</button>
         <h3>ランキング</h3>
@@ -86,7 +86,7 @@
 
     <dialog id="rankingView">
       <h2>ランキング</h2>
-      <p>オンラインランキングを取得して表示します。取得できない場合は端末内ランキングを表示します。</p>
+      <p role="status">あそびパーク共通ランキング</p>
       <div class="ranking-tabs" role="group" aria-label="ランキングモード">
         <button id="rankingNormal" type="button">Normal</button>
         <button id="rankingEasy" type="button">Easy</button>
@@ -118,7 +118,7 @@
       <button id="closeRules">閉じる</button>
     </dialog>
   </main>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=pon110"></script>
 </body>
 </html>
 

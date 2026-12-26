@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#38bbff">
+ <meta name="description" content="12種類のどうぶつに、4種類の届け物。同じどうぶつをペアにして集めるカードゲーム。3段階の強さでコンピューターに挑戦しよう。">
+ <title>もりのペア便 ｜ あそびパーク</title>
+ <link rel="icon" href="icon.svg" type="image/svg+xml">
+ <link rel="stylesheet" href="game.css">
+ <script defer src="../common/park.js"></script>
+ <script defer src="cards.js"></script>
+ <script defer src="rules.js"></script>
+ <script defer src="game.js"></script>
+</head>
+<body data-park-game="season-pairs">
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="cards"></defs></svg>
+ <main>
+  <section class="center" id="home">
+   <a data-park-home href="../index.html">ゲーム一覧へ</a>
+   <h1><img class="logo" src="logo.svg" width="610" height="120" alt="もりのペア便"></h1>
+   <img class="friends" src="friends.svg" width="600" height="242" alt="">
+   <div class="panel menu">
+    <div class="intro">同じどうぶつをペアにして集めよう！</div>
+    <div class="settings">
+     <p>あいての強さ</p>
+     <fieldset aria-label="あいての強さ">
+      <label><input type="radio" value="easy" name="mode"><span>やさしい</span></label>
+      <label><input type="radio" value="normal" name="mode" checked><span>ふつう</span></label>
+      <label><input type="radio" value="hard" name="mode"><span>むずかしい</span></label>
+     </fieldset>
+     <div id="best" aria-live="polite"></div>
+    </div>
+    <button type="button" data-act="start" class="gold large">2ラウンドで勝負！</button>
+    <button type="button" data-act="practice" class="ice wide">1ラウンド練習</button>
+   </div>
+   <div class="under">
+    <button type="button" data-act="how">遊び方</button>
+    <button type="button" data-act="rank">ランキング</button>
+    <button type="button" data-act="sound" aria-pressed="true">音あり</button>
+   </div>
+  </section>
+  <section id="game" hidden>
+   <header>
+    <button type="button" data-act="exit">やめる</button>
+    <img src="logo.svg" alt="もりのペア便" width="610" height="120">
+    <button type="button" data-act="how">遊び方</button>
+   </header>
+   <div class="scores panel">
+    <button type="button" id="mine" data-act="mine" class="ice tally"></button>
+    <div class="middle"><b id="round"></b><span id="turn"></span></div>
+    <button type="button" id="theirs" data-act="theirs" class="ice tally"></button>
+   </div>
+   <section class="mat">
+    <div class="mat-inner">
+     <div class="zone"><b>場のカード</b><span id="cpuLeft"></span></div>
+     <div class="shelf" id="field"></div>
+    </div>
+   </section>
+   <div class="play panel">
+    <button id="deck" data-act="draw" type="button" disabled><img draggable="false" src="back.svg" width="120" height="151" alt=""><span id="remaining"></span></button>
+    <div id="current"></div>
+    <div class="prompt">
+      <div id="lead" role="status"></div><div id="action"></div>
+    </div>
+   </div>
+   <section class="hand panel">
+    <div class="zone"><b>あなたのカード</b><span>長押しで拡大</span></div>
+    <div class="shelf" id="hand"></div>
+   </section>
+   <div class="foot"><span id="log" aria-live="polite"></span><button type="button" data-act="sound" aria-pressed="true">音あり</button></div>
+   <div id="celebrate" aria-hidden="true"></div>
+  </section>
+  <section class="center" id="result" hidden></section>
+ </main>
+ <dialog id="dialog" aria-labelledby="dlg-title">
+  <div id="inside"></div>
+  <form method="dialog"><button class="wide" type="submit" id="back">とじる</button></form>
+ </dialog>
+ <div id="status" role="status" hidden></div>
+</body>
+</html>
